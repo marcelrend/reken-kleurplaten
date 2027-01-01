@@ -1,7 +1,7 @@
 import { PLATES_A } from './plates-a.js';
-import { PLATES_B } from './plates-b.js';
+import { PLATES_B, PLATE_BEER_STRIKJE } from './plates-b.js';
 
-export const PLATES = [...PLATES_A, ...PLATES_B];
+export const PLATES = [PLATE_BEER_STRIKJE, ...PLATES_A, ...PLATES_B];
 
 export function getPlateById(id) {
   return PLATES.find((plate) => plate.id === id) || PLATES[0];

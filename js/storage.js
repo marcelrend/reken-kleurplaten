@@ -13,7 +13,7 @@ const DEFAULT_STATE = {
       rekenen20: ['+', '-'],
       tafels: ['×'],
     },
-    lastPlateId: 'dino',
+    lastPlateId: 'beer-strikje',
   },
   progress: {}, // key: `${plateId}__${levelId}` -> { filled: {}, seed, ops, updatedAt }
   completed: {}, // key: plateId -> { levels: [levelId, ...] }

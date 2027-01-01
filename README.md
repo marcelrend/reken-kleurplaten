@@ -8,7 +8,7 @@ Vrolijke, advertentievrije **interactieve rekenkleurplaten** voor kinderen van *
 
 ## ✨ Wat maakt deze tool extra fijn?
 
-- **12 vrolijke vector-kleurplaten** (Dieren, Voertuigen, Fantasie & Natuur): *Blije Dino, Ruimteraket, Zomer-Vlinder, Vrolijke Walvis, Sprookjeskasteel, Raceauto, Magische Eenhoorn, Lieveheersbeestje, Onderwater-Octopus, Wijze Uil, Stoomtrein* en *Lieve Robot*.
+- **13 vrolijke vector-kleurplaten** (Dieren, Voertuigen, Fantasie & Natuur): *Beer met Strikje, Blije Dino, Ruimteraket, Zomer-Vlinder, Vrolijke Walvis, Sprookjeskasteel, Raceauto, Magische Eenhoorn, Lieveheersbeestje, Onderwater-Octopus, Wijze Uil, Stoomtrein* en *Lieve Robot*.
 - **6 opbouwende rekenniveau's:**
   1. **🔢 Cijfers (4–5 jaar):** Cijfers `1` t/m `8` herkennen.
   2. **🎲 Tellen (4–6 jaar):** Stippen tellen (dobbelsteenpatronen).
