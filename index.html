@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reken Kleurplaten — Spelenderwijs rekenen (4–8 jaar)</title>
+  <meta name="description" content="Vrolijke interactieve rekenkleurplaten voor kinderen van 4 tot 8 jaar (Groep 1 t/m 4). Cijfers, stippen tellen, plus, min en tafels met directe hulp, rekenrekje en voorlezen.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23FACC15' stroke='%232B2D42' stroke-width='4'/%3E%3Ccircle cx='22' cy='25' r='6' fill='%23FB7185'/%3E%3Ccircle cx='40' cy='22' r='6' fill='%2338BDF8'/%3E%3Ccircle cx='44' cy='40' r='6' fill='%234ADE80'/%3E%3Ccircle cx='23' cy='42' r='6' fill='%23A78BFA'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar no-print" aria-label="Hoofdmenu">
+      <div class="brand-group">
+        <div class="brand" aria-label="Reken Kleurplaten">
+          <span class="brand-icon" aria-hidden="true">🎨</span>
+          <span class="brand-title">Reken Kleurplaten</span>
+        </div>
+        <button id="stars-btn" class="star-pill" type="button" title="Aantal verdiende sterren — bekijk kleurplaten">
+          <span aria-hidden="true">⭐</span>
+          <span id="total-stars">0</span>
+          <span class="sr-only"> verdiende sterren</span>
+        </button>
+      </div>
+
+      <nav class="plate-nav" aria-label="Kleurplaat kiezen">
+        <button id="prev-plate-btn" class="nav-arrow" type="button" title="Vorige kleurplaat (pijl links)" aria-label="Vorige kleurplaat">◀</button>
+        <button id="gallery-btn" class="plate-picker-btn" type="button" title="Kies een andere kleurplaat">
+          <span id="current-plate-emoji" aria-hidden="true">🦖</span>
+          <span id="current-plate-title">Blije Dino</span>
+          <span id="current-plate-counter" class="plate-counter">1/12</span>
+        </button>
+        <button id="next-plate-btn" class="nav-arrow" type="button" title="Volgende kleurplaat (pijl rechts)" aria-label="Volgende kleurplaat">▶</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="level-menu-wrap">
+          <button id="level-btn" class="level-pill" type="button" aria-haspopup="true" aria-expanded="false" title="Kies een niveau">
+            <span id="current-level-badge" aria-hidden="true">➕</span>
+            <span id="current-level-label">Plus tot 10</span>
+            <span class="caret" aria-hidden="true">▾</span>
+          </button>
+          <div id="level-dropdown" class="level-dropdown hidden" role="menu" aria-label="Niveau kiezen"></div>
+        </div>
+
+        <button id="sound-btn" class="icon-btn" type="button" title="Geluid aan/uit" aria-label="Geluid aan of uit" aria-pressed="true">🔊</button>
+        <button id="settings-btn" class="icon-btn" type="button" title="Oefeninstellingen" aria-label="Oefeninstellingen">⚙️</button>
+        <button id="help-btn" class="icon-btn" type="button" title="Hoe werkt het?" aria-label="Uitleg">❓</button>
+      </div>
+    </header>
+
+    <!-- Print-only title -->
+    <div class="print-header print-only">
+      <h1 id="print-title">Reken Kleurplaat</h1>
+      <p id="print-subtitle">Niveau: Plus tot 10</p>
+    </div>
+
+    <!-- Main workspace -->
+    <main class="workspace">
+      <!-- Left / Center Canvas Stage -->
+      <section class="stage-col" aria-label="Kleurplaat">
+        <!-- Friendly Som-balk -->
+        <div class="som-bar no-print">
+          <div class="som-main">
+            <span id="som-emoji" class="som-emoji" aria-hidden="true">🖌️</span>
+            <div class="som-text-group" role="status" aria-live="polite">
+              <div id="som-equation" class="som-equation">Kies een kleur en tik op de goede som!</div>
+              <div id="som-hint-text" class="som-sub">Elke goede som kleurt een stukje van de tekening.</div>
+            </div>
+          </div>
+
+          <div class="som-actions">
+            <button id="speak-btn" class="chip-btn" type="button" title="Lees de som voor" aria-label="Lees de som voor">
+              <span aria-hidden="true">🗣️</span>
+              <span class="chip-label">Lees voor</span>
+            </button>
+            <button id="telhulp-btn" class="chip-btn chip-warm" type="button" title="Laat zien met het rekenrekje" aria-label="Telhulp openen">
+              <span aria-hidden="true">💡</span>
+              <span class="chip-label">Telhulp</span>
+            </button>
+            <div class="progress-wrap" aria-label="Voortgang">
+              <div class="progress-track">
+                <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+              </div>
+              <span id="progress-text" class="progress-text">0/0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inline Telhulp (Rekenrekje) drawer -->
+        <div id="telhulp-panel" class="telhulp-panel hidden no-print" aria-label="Telhulp rekenrekje">
+          <div class="telhulp-head">
+            <div>
+              <strong id="telhulp-title">Rekenrekje</strong>
+              <span id="telhulp-caption" class="telhulp-caption">Tel de kralen rustig!</span>
+            </div>
+            <button id="telhulp-close" class="mini-close" type="button" aria-label="Sluit telhulp">✕</button>
+          </div>
+          <div id="telhulp-visual" class="telhulp-visual"></div>
+        </div>
+
+        <!-- Canvas card -->
+        <div class="canvas-card">
+          <div id="canvas-viewport" class="canvas-viewport">
+            <div id="svg-mount" class="svg-mount">
+              <svg id="plate-svg" viewBox="0 0 600 480" aria-label="Kleurplaat"></svg>
+            </div>
+          </div>
+
+          <!-- Compact floating mini-toolbar below canvas -->
+          <div class="stage-toolbar no-print" aria-label="Tekengereedschap">
+            <div class="tool-group">
+              <button id="undo-btn" class="tool-btn" type="button" title="Laatste stap ongedaan maken (Ctrl+Z)" disabled>
+                <span aria-hidden="true">↩️</span><span>Terug</span>
+              </button>
+              <button id="new-sums-btn" class="tool-btn" type="button" title="Nieuwe sommen maken op dezelfde kleurplaat">
+                <span aria-hidden="true">🎲</span><span>Nieuwe sommen</span>
+              </button>
+              <button id="reset-btn" class="tool-btn" type="button" title="Kleurplaat leegmaken">
+                <span aria-hidden="true">🔄</span><span>Opnieuw</span>
+              </button>
+            </div>
+            <div class="tool-group">
+              <button id="zoom-out-btn" class="tool-btn icon-only" type="button" title="Uitzoomen" aria-label="Uitzoomen">−</button>
+              <button id="zoom-reset-btn" class="tool-btn zoom-label" type="button" title="Zoom terugzetten naar 100%">100%</button>
+              <button id="zoom-in-btn" class="tool-btn icon-only" type="button" title="Inzoomen" aria-label="Inzoomen">+</button>
+            </div>
+            <div class="tool-group">
+              <button id="download-btn" class="tool-btn" type="button" title="Bewaar als plaatje (PNG)">
+                <span aria-hidden="true">💾</span><span>Opslaan</span>
+              </button>
+              <button id="print-btn" class="tool-btn" type="button" title="Print kleurplaat of werkblad">
+                <span aria-hidden="true">🖨️</span><span>Print</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Palette Rail -->
+      <aside class="palette-col" aria-label="Verfpotjes">
+        <div class="palette-card">
+          <div class="palette-header no-print">
+            <h2 class="palette-title">Verfpotjes</h2>
+            <span id="mode-badge" class="mode-badge">Direct helpen</span>
+          </div>
+
+          <div id="palette-list" class="palette-list" role="group" aria-label="Kies een kleur"></div>
+
+          <!-- Zelf controleren controls (visible only in 'check' mode) -->
+          <div id="check-controls" class="check-controls hidden no-print">
+            <button id="check-btn" class="check-btn" type="button">
+              <span aria-hidden="true">✓</span> Controleren
+            </button>
+            <div id="check-status" class="check-status hidden" role="status"></div>
+          </div>
+
+          <!-- Quick mode tip -->
+          <p id="palette-tip" class="palette-tip no-print">
+            Tik eerst op een kleur en dan op de som met dat antwoord.
+          </p>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Modal: Kleurplaten Galerij -->
+  <div id="gallery-modal" class="modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="gallery-heading">
+    <div class="modal-backdrop" data-close="gallery-modal"></div>
+    <div class="modal-panel modal-wide">
+      <div class="modal-head">
+        <div>
+          <h2 id="gallery-heading">🎨 Kies een kleurplaat</h2>
+          <p class="modal-sub">Je voortgang wordt vanzelf bewaard!</p>
+        </div>
+        <button class="modal-close" type="button" data-close="gallery-modal" aria-label="Sluiten">✕</button>
+      </div>
+
+      <div id="gallery-filters" class="filter-row" role="tablist" aria-label="Filter op onderwerp"></div>
+      <div id="gallery-grid" class="gallery-grid"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Oefeninstellingen -->
+  <div id="settings-modal" class="modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="settings-heading">
+    <div class="modal-backdrop" data-close="settings-modal"></div>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <h2 id="settings-heading">⚙️ Oefeninstellingen</h2>
+          <p class="modal-sub">Stel het niveau en de hulp in voor jouw kind.</p>
+        </div>
+        <button class="modal-close" type="button" data-close="settings-modal" aria-label="Sluiten">✕</button>
+      </div>
+
+      <div class="settings-section">
+        <h3>1. Kies het rekenniveau</h3>
+        <div id="settings-levels" class="settings-levels"></div>
+      </div>
+
+      <div id="settings-ops-section" class="settings-section">
+        <h3>2. Welke sommen?</h3>
+        <div id="settings-ops" class="ops-row"></div>
+        <p class="settings-note">Je mag er één of meerdere aanzetten.</p>
+      </div>
+
+      <div class="settings-section">
+        <h3>3. Hoe wil je kleuren?</h3>
+        <div class="mode-switch">
+          <button id="mode-direct-btn" class="mode-option" type="button">
+            <strong>🌟 Direct helpen</strong>
+            <span>Meteen weten of het goed is, met geluidjes en sterretjes.</span>
+          </button>
+          <button id="mode-check-btn" class="mode-option" type="button">
+            <strong>🔍 Zelf controleren</strong>
+            <span>Kleur eerst alles rustig in en klik daarna op Controleren.</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-section settings-row-toggles">
+        <label class="toggle-row">
+          <input id="setting-sound" type="checkbox">
+          <span><strong>Geluidseffecten</strong> (vrolijke marimba-toontjes)</span>
+        </label>
+        <label class="toggle-row">
+          <input id="setting-speech" type="checkbox">
+          <span><strong>Automatisch voorlezen</strong> (Nederlandse stem bij foute tik)</span>
+        </label>
+      </div>
+
+      <div class="settings-section print-options">
+        <h3>Printen op papier</h3>
+        <div class="btn-row">
+          <button id="print-worksheet-btn" class="secondary-btn" type="button">📄 Print als reken-werkblad</button>
+          <button id="print-artwork-btn" class="secondary-btn" type="button">🖼️ Print mijn gekleurde plaat</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="primary-btn" type="button" data-close="settings-modal">Klaar!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Korte uitleg -->
+  <div id="help-modal" class="modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="help-heading">
+    <div class="modal-backdrop" data-close="help-modal"></div>
+    <div class="modal-panel modal-narrow">
+      <div class="modal-head">
+        <h2 id="help-heading">❓ Zo werkt het!</h2>
+        <button class="modal-close" type="button" data-close="help-modal" aria-label="Sluiten">✕</button>
+      </div>
+
+      <ol class="help-steps">
+        <li>
+          <span class="help-num">1</span>
+          <div>
+            <strong>Kies een verfpotje</strong>
+            <p>Aan de rechterkant staan alle kleuren met een getal erbij.</p>
+          </div>
+        </li>
+        <li>
+          <span class="help-num">2</span>
+          <div>
+            <strong>Zoek de juiste som</strong>
+            <p>Klik op een wit vakje waar de som hetzelfde antwoord geeft als jouw kleur.</p>
+          </div>
+        </li>
+        <li>
+          <span class="help-num">3</span>
+          <div>
+            <strong>Hulp nodig?</strong>
+            <p>Klik op <strong>💡 Telhulp</strong> voor een rekenrekje of <strong>🗣️ Lees voor</strong> om de som te horen!</p>
+          </div>
+        </li>
+        <li>
+          <span class="help-num">4</span>
+          <div>
+            <strong>Klaar!</strong>
+            <p>Vul alle vakjes om de tekening tot leven te brengen en een ⭐ te verdienen!</p>
+          </div>
+        </li>
+      </ol>
+
+      <p class="help-shortcuts">Handig op toetsenbord: toetsen <strong>1–7</strong> kiezen een kleur, <strong>◀ ▶</strong> wisselen kleurplaat, <strong>Ctrl+Z</strong> maakt een stap ongedaan.</p>
+
+      <div class="modal-footer">
+        <button class="primary-btn" type="button" data-close="help-modal">Ik snap het! 🎉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Klaar / Viering -->
+  <div id="victory-modal" class="modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="victory-heading">
+    <div class="modal-backdrop" data-close="victory-modal"></div>
+    <div class="modal-panel modal-victory">
+      <div class="victory-stars" aria-hidden="true">⭐ 🎉 ⭐</div>
+      <h2 id="victory-heading">Superknap gedaan!</h2>
+      <p id="victory-subtitle" class="modal-sub">Je hebt de hele kleurplaat helemaal afgemaakt!</p>
+
+      <div id="victory-preview" class="victory-preview"></div>
+
+      <div class="victory-actions">
+        <button id="victory-download-btn" class="secondary-btn" type="button">💾 Bewaar plaatje</button>
+        <button id="victory-print-btn" class="secondary-btn" type="button">🖨️ Printen</button>
+        <button id="victory-replay-btn" class="secondary-btn" type="button">🔁 Nog een keer</button>
+        <button id="victory-next-btn" class="primary-btn" type="button">Volgende kleurplaat ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Reset Modal (friendly, no native browser confirm) -->
+  <div id="confirm-modal" class="modal hidden no-print" role="dialog" aria-modal="true" aria-labelledby="confirm-heading">
+    <div class="modal-backdrop" data-close="confirm-modal"></div>
+    <div class="modal-panel modal-narrow">
+      <div class="modal-head">
+        <h2 id="confirm-heading">🔄 Opnieuw beginnen?</h2>
+        <button class="modal-close" type="button" data-close="confirm-modal" aria-label="Sluiten">✕</button>
+      </div>
+      <p class="confirm-text" id="confirm-text">Wil je alle kleuren van deze plaat weer weghalen?</p>
+      <div class="btn-row">
+        <button class="secondary-btn" type="button" data-close="confirm-modal">Nee, houden</button>
+        <button id="confirm-yes-btn" class="danger-btn" type="button">Ja, leegmaken</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden no-print" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
