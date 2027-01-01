@@ -79,12 +79,81 @@ input:focus-visible {
 }
 
 .app-shell {
-  max-width: 1280px;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: 12px 16px 20px;
+  padding: 8px 14px max(10px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+}
+
+/* Zero-scroll desktop & landscape laptop fit */
+@media (min-width: 901px) and (min-height: 540px) {
+  html, body {
+    height: 100%;
+  }
+
+  .app-shell {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+}
+
+/* Fullscreen button icons */
+.fs-icon {
+  display: block;
+}
+
+.fs-exit {
+  display: none;
+}
+
+#fullscreen-btn[aria-pressed="true"] {
+  background: #EFF6FF;
+  border-color: #60A5FA;
+  box-shadow: 0 2px 0 #60A5FA;
+}
+
+#fullscreen-btn[aria-pressed="true"] .fs-enter {
+  display: none;
+}
+
+#fullscreen-btn[aria-pressed="true"] .fs-exit {
+  display: block;
+}
+
+/* Fullscreen / Groot scherm mode */
+body.is-fullscreen .app-shell {
+  max-width: 100%;
+  padding: 4px 8px max(6px, env(safe-area-inset-bottom));
+  gap: 4px;
+}
+
+body.is-fullscreen .topbar {
+  padding: 3px 8px;
+  border-radius: 14px;
+}
+
+body.is-fullscreen .brand-title,
+body.is-fullscreen .som-sub,
+body.is-fullscreen .palette-tip {
+  display: none;
+}
+
+body.is-fullscreen .som-bar {
+  padding: 4px 10px;
+}
+
+body.is-fullscreen .som-emoji {
+  width: 30px;
+  height: 30px;
+  font-size: 1.15rem;
+}
+
+body.is-fullscreen .canvas-card {
+  padding: 6px;
+  gap: 5px;
 }
 
 /* ============ Top Header ============ */
@@ -94,10 +163,11 @@ input:focus-visible {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+  flex-shrink: 0;
   background: rgba(255, 255, 255, 0.92);
   border: 2.5px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 8px 12px;
+  padding: 6px 11px;
   box-shadow: var(--shadow-md);
 }
 
@@ -319,16 +389,19 @@ input:focus-visible {
 /* ============ Workspace Layout ============ */
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 232px;
-  gap: 14px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) 224px;
+  gap: 12px;
+  align-items: stretch;
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 .stage-col {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
+  min-height: 0;
 }
 
 /* ============ Som-balk ============ */
@@ -336,12 +409,13 @@ input:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
+  flex-shrink: 0;
   background: var(--surface);
   border: 2.5px solid var(--border);
-  border-radius: 18px;
-  padding: 10px 14px;
+  border-radius: 16px;
+  padding: 7px 12px;
   box-shadow: var(--shadow-md);
 }
 
@@ -568,42 +642,53 @@ input:focus-visible {
   background: var(--paper);
   border: 3px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 10px;
+  padding: 8px;
   box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 .canvas-viewport {
+  flex: 1 1 0;
+  min-height: 220px;
   width: 100%;
-  overflow: auto;
-  border-radius: 16px;
+  overflow: hidden;
+  border-radius: 14px;
   background: #FFFDF7;
   border: 2px dashed #E5DCCB;
+  container-type: size;
   display: flex;
   justify-content: safe center;
   align-items: safe center;
-  max-height: 70vh;
+}
+
+.canvas-viewport.is-zoomed {
+  overflow: auto;
 }
 
 .svg-mount {
-  width: 100%;
-  max-width: 780px;
+  --zoom: 1;
+  width: calc(min(100cqw, calc(100cqh * 1.25)) * var(--zoom));
+  height: calc(min(100cqh, calc(100cqw * 0.8)) * var(--zoom));
+  max-width: none;
   margin: auto;
   flex-shrink: 0;
-  transition: width 0.2s ease;
+  transition: width 0.18s ease, height 0.18s ease;
   display: flex;
   justify-content: center;
+  align-items: center;
 }
 
 #plate-svg {
   width: 100%;
-  height: auto;
+  height: 100%;
   display: block;
   user-select: none;
   touch-action: manipulation;
-  border-radius: 14px;
+  border-radius: 12px;
   background: #FFFDF7;
 }
 
@@ -701,27 +786,28 @@ input:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
+  flex-shrink: 0;
 }
 
 .tool-group {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
 }
 
 .tool-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 11px;
-  min-height: 36px;
+  gap: 4px;
+  padding: 5px 10px;
+  min-height: 34px;
   background: #F8FAFC;
   border: 2px solid #CBD5E1;
-  border-radius: 12px;
-  font-size: 0.88rem;
+  border-radius: 11px;
+  font-size: 0.85rem;
   font-weight: 600;
   box-shadow: 0 2px 0 #CBD5E1;
   transition: transform 0.1s ease, background 0.15s ease;
@@ -743,29 +829,36 @@ input:focus-visible {
 }
 
 .tool-btn.icon-only {
-  width: 36px;
+  width: 34px;
   justify-content: center;
   padding: 0;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
 }
 
 .tool-btn.zoom-label {
-  min-width: 58px;
+  min-width: 54px;
   justify-content: center;
 }
 
 /* ============ Right Palette Rail ============ */
+.palette-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .palette-card {
   background: var(--surface);
   border: 2.5px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 12px;
+  padding: 9px 10px;
   box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  position: sticky;
-  top: 12px;
+  gap: 7px;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .palette-header {
@@ -773,16 +866,17 @@ input:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .palette-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.08rem;
 }
 
 .mode-badge {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 800;
   padding: 3px 8px;
   border-radius: var(--radius-pill);
@@ -795,16 +889,16 @@ input:focus-visible {
 .palette-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .swatch-btn {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   width: 100%;
-  padding: 8px 10px;
-  border-radius: 16px;
+  padding: 6px 9px;
+  border-radius: 14px;
   border: 2.5px solid var(--border);
   background: #FFFDF7;
   box-shadow: 0 3px 0 #E5DCCB;
@@ -820,7 +914,7 @@ input:focus-visible {
 .swatch-btn.active {
   border-color: var(--ink);
   background: #FFF7DB;
-  transform: scale(1.03) translateX(-3px);
+  transform: scale(1.02) translateX(-2px);
   box-shadow: 0 4px 0 var(--ink), 0 8px 18px rgba(43, 45, 66, 0.12);
 }
 
@@ -832,9 +926,9 @@ input:focus-visible {
 }
 
 .swatch-paint {
-  width: 46px;
-  height: 46px;
-  border-radius: 13px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
   border: 2.5px solid var(--ink);
   flex-shrink: 0;
   position: relative;
@@ -844,10 +938,10 @@ input:focus-visible {
 .swatch-paint::after {
   content: '';
   position: absolute;
-  top: 5px;
-  left: 6px;
-  width: 16px;
-  height: 8px;
+  top: 4px;
+  left: 5px;
+  width: 14px;
+  height: 7px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.45);
   transform: rotate(-18deg);
@@ -863,7 +957,7 @@ input:focus-visible {
 .swatch-number {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   color: var(--ink);
 }
 
@@ -1502,8 +1596,84 @@ input:focus-visible {
   40% { transform: translateY(-4px); }
 }
 
-/* ============ Responsive (Tablet / Portrait / Mobile) ============ */
-@media (max-width: 960px) {
+/* Compact vertical tuning for shorter laptops (e.g. 1280×620–760) */
+@media (min-width: 901px) and (max-height: 760px) {
+  .topbar {
+    padding: 4px 10px;
+  }
+
+  .som-bar {
+    padding: 5px 10px;
+  }
+
+  .som-emoji {
+    width: 34px;
+    height: 34px;
+    font-size: 1.3rem;
+  }
+
+  .som-equation {
+    font-size: 1.05rem;
+  }
+
+  .som-sub {
+    font-size: 0.78rem;
+  }
+
+  .tool-btn {
+    min-height: 32px;
+    padding: 4px 9px;
+    font-size: 0.82rem;
+  }
+
+  .tool-btn.icon-only {
+    width: 32px;
+  }
+
+  .palette-card {
+    padding: 7px 8px;
+    gap: 5px;
+  }
+
+  .palette-list {
+    gap: 5px;
+  }
+
+  .swatch-btn {
+    padding: 4px 8px;
+    gap: 8px;
+    border-radius: 12px;
+  }
+
+  .swatch-paint {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+  }
+
+  .swatch-number {
+    font-size: 1.35rem;
+  }
+
+  .swatch-name {
+    font-size: 0.74rem;
+  }
+
+  .palette-tip {
+    display: none;
+  }
+}
+
+/* ============ Responsive (Tablet Portrait & Mobile) ============ */
+@media (max-width: 900px) {
+  .app-shell {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    /* Generous bottom clearance so OS/browser taskbars never hide controls */
+    padding-bottom: max(76px, calc(40px + env(safe-area-inset-bottom)));
+  }
+
   .level-dropdown {
     left: 0;
     right: auto;
@@ -1511,17 +1681,39 @@ input:focus-visible {
   }
 
   .workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    flex: none;
+    min-width: 0;
+  }
+
+  .stage-col {
+    flex: none;
+    min-width: 0;
+  }
+
+  .canvas-card {
+    flex: none;
+    min-width: 0;
   }
 
   .canvas-viewport {
-    max-height: 58vh;
+    flex: none;
+    height: min(48dvh, 440px);
+    min-height: 250px;
+  }
+
+  .palette-col {
+    min-height: auto;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .palette-card {
-    position: sticky;
-    bottom: 6px;
-    z-index: 30;
+    position: static;
+    flex: none;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
     padding: 8px 10px;
     gap: 6px;
   }
@@ -1529,6 +1721,8 @@ input:focus-visible {
   .palette-list {
     display: flex;
     flex-direction: row;
+    width: 100%;
+    min-width: 0;
     overflow-x: auto;
     gap: 8px;
     padding-bottom: 4px;
@@ -1612,6 +1806,8 @@ input:focus-visible {
 
   .app-shell {
     max-width: 100%;
+    height: auto !important;
+    overflow: visible !important;
     padding: 0;
     gap: 10px;
   }
@@ -1649,6 +1845,8 @@ input:focus-visible {
   }
 
   .canvas-viewport {
+    container-type: normal !important;
+    height: auto !important;
     max-height: none;
     border: none;
     overflow: visible;
@@ -1656,7 +1854,13 @@ input:focus-visible {
 
   .svg-mount {
     width: 100% !important;
+    height: auto !important;
     max-width: none !important;
+  }
+
+  #plate-svg {
+    width: 100% !important;
+    height: auto !important;
   }
 
   .palette-card {

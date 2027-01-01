@@ -45,6 +45,7 @@ const state = {
   telhulpOpen: false,
   victoryShownForKey: null,
   confirmAction: null,
+  nativeFullscreenActive: false,
   toastTimer: null,
   hintTimer: null,
 };
@@ -63,6 +64,7 @@ const dom = {
   levelBadge: document.getElementById('current-level-badge'),
   levelLabel: document.getElementById('current-level-label'),
   levelDropdown: document.getElementById('level-dropdown'),
+  fullscreenBtn: document.getElementById('fullscreen-btn'),
   soundBtn: document.getElementById('sound-btn'),
   settingsBtn: document.getElementById('settings-btn'),
   helpBtn: document.getElementById('help-btn'),
@@ -81,6 +83,7 @@ const dom = {
   telhulpClose: document.getElementById('telhulp-close'),
   progressFill: document.getElementById('progress-fill'),
   progressText: document.getElementById('progress-text'),
+  canvasViewport: document.getElementById('canvas-viewport'),
   svgMount: document.getElementById('svg-mount'),
   plateSvg: document.getElementById('plate-svg'),
   undoBtn: document.getElementById('undo-btn'),
@@ -108,6 +111,7 @@ const dom = {
   modeCheckBtn: document.getElementById('mode-check-btn'),
   settingSound: document.getElementById('setting-sound'),
   settingSpeech: document.getElementById('setting-speech'),
+  settingFullscreenBtn: document.getElementById('setting-fullscreen-btn'),
   printWorksheetBtn: document.getElementById('print-worksheet-btn'),
   printArtworkBtn: document.getElementById('print-artwork-btn'),
   helpModal: document.getElementById('help-modal'),
@@ -1100,9 +1104,64 @@ function closeModal(modalEl) {
 
 function setZoom(next) {
   state.zoom = Math.max(0.85, Math.min(2.0, Number(next.toFixed(2))));
-  dom.svgMount.style.width = `${Math.round(state.zoom * 100)}%`;
-  dom.svgMount.style.maxWidth = state.zoom > 1 ? 'none' : '780px';
+  dom.svgMount.style.setProperty('--zoom', String(state.zoom));
+  dom.canvasViewport.classList.toggle('is-zoomed', state.zoom > 1.001);
   dom.zoomResetBtn.textContent = `${Math.round(state.zoom * 100)}%`;
+}
+
+function getNativeFullscreenEl() {
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+
+function syncFullscreenUI() {
+  const active = Boolean(getNativeFullscreenEl()) || document.body.classList.contains('is-fullscreen');
+  if (dom.fullscreenBtn) {
+    dom.fullscreenBtn.setAttribute('aria-pressed', String(active));
+    dom.fullscreenBtn.title = active ? 'Volledig scherm sluiten (Esc / F)' : 'Volledig scherm (F)';
+  }
+  if (dom.settingFullscreenBtn) {
+    dom.settingFullscreenBtn.textContent = active ? '⛶ Normaal scherm' : '⛶ Volledig scherm';
+  }
+}
+
+async function toggleFullscreen() {
+  const currentlyFullscreen =
+    Boolean(getNativeFullscreenEl()) || document.body.classList.contains('is-fullscreen');
+
+  if (currentlyFullscreen) {
+    document.body.classList.remove('is-fullscreen');
+    syncFullscreenUI();
+    if (getNativeFullscreenEl()) {
+      const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exitFn) {
+        try {
+          await exitFn.call(document);
+        } catch {
+          // Ignore exit errors gracefully
+        }
+      }
+    }
+    state.nativeFullscreenActive = false;
+    syncFullscreenUI();
+    return;
+  }
+
+  // Enter CSS fullscreen immediately so button state & layout always update reliably
+  document.body.classList.add('is-fullscreen');
+  syncFullscreenUI();
+
+  const root = document.documentElement;
+  const reqFn = root.requestFullscreen || root.webkitRequestFullscreen;
+  if (reqFn) {
+    try {
+      await reqFn.call(root);
+      state.nativeFullscreenActive = Boolean(getNativeFullscreenEl());
+    } catch {
+      // Fall back silently to CSS-only fullscreen mode (e.g. iPad Safari / restricted webviews)
+      state.nativeFullscreenActive = false;
+    }
+  }
+  syncFullscreenUI();
 }
 
 function switchPlateByDelta(delta) {
@@ -1149,6 +1208,26 @@ function wireEvents() {
       dom.levelBtn.setAttribute('aria-expanded', 'false');
     }
   });
+
+  if (dom.fullscreenBtn) {
+    dom.fullscreenBtn.addEventListener('click', () => {
+      toggleFullscreen();
+    });
+  }
+
+  const onFsChange = () => {
+    const activeNative = Boolean(getNativeFullscreenEl());
+    if (activeNative) {
+      state.nativeFullscreenActive = true;
+      document.body.classList.add('is-fullscreen');
+    } else if (state.nativeFullscreenActive) {
+      state.nativeFullscreenActive = false;
+      document.body.classList.remove('is-fullscreen');
+    }
+    syncFullscreenUI();
+  };
+  document.addEventListener('fullscreenchange', onFsChange);
+  document.addEventListener('webkitfullscreenchange', onFsChange);
 
   dom.soundBtn.addEventListener('click', () => {
     state.prefs = savePrefs({ soundEnabled: !state.prefs.soundEnabled });
@@ -1299,6 +1378,13 @@ function wireEvents() {
     syncAudioPrefs();
   });
 
+  if (dom.settingFullscreenBtn) {
+    dom.settingFullscreenBtn.addEventListener('click', () => {
+      closeModal(dom.settingsModal);
+      toggleFullscreen();
+    });
+  }
+
   dom.printWorksheetBtn.addEventListener('click', () => {
     closeModal(dom.settingsModal);
     printPlate('worksheet');
@@ -1340,9 +1426,14 @@ function wireEvents() {
   // Keyboard shortcuts
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      document.querySelectorAll('.modal:not(.hidden)').forEach((m) => closeModal(m));
+      const openModals = document.querySelectorAll('.modal:not(.hidden)');
+      const ddOpen = !dom.levelDropdown.classList.contains('hidden');
+      openModals.forEach((m) => closeModal(m));
       dom.levelDropdown.classList.add('hidden');
       dom.levelBtn.setAttribute('aria-expanded', 'false');
+      if (openModals.length === 0 && !ddOpen && document.body.classList.contains('is-fullscreen')) {
+        toggleFullscreen();
+      }
       return;
     }
 
@@ -1356,7 +1447,9 @@ function wireEvents() {
     }
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (!dom.levelDropdown.classList.contains('hidden')) return;
-    if (e.key === 'ArrowLeft') {
+    if (e.key.toLowerCase() === 'f') {
+      toggleFullscreen();
+    } else if (e.key === 'ArrowLeft') {
       switchPlateByDelta(-1);
     } else if (e.key === 'ArrowRight') {
       switchPlateByDelta(1);

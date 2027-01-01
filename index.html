@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Reken Kleurplaten — Spelenderwijs rekenen (4–8 jaar)</title>
   <meta name="description" content="Vrolijke interactieve rekenkleurplaten voor kinderen van 4 tot 8 jaar (Groep 1 t/m 4). Cijfers, stippen tellen, plus, min en tafels met directe hulp, rekenrekje en voorlezen.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,6 +47,14 @@
           <div id="level-dropdown" class="level-dropdown hidden" role="menu" aria-label="Niveau kiezen"></div>
         </div>
 
+        <button id="fullscreen-btn" class="icon-btn" type="button" title="Volledig scherm (F)" aria-label="Volledig scherm aan of uit" aria-pressed="false">
+          <svg class="fs-icon fs-enter" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>
+          </svg>
+          <svg class="fs-icon fs-exit" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/>
+          </svg>
+        </button>
         <button id="sound-btn" class="icon-btn" type="button" title="Geluid aan/uit" aria-label="Geluid aan of uit" aria-pressed="true">🔊</button>
         <button id="settings-btn" class="icon-btn" type="button" title="Oefeninstellingen" aria-label="Oefeninstellingen">⚙️</button>
         <button id="help-btn" class="icon-btn" type="button" title="Hoe werkt het?" aria-label="Uitleg">❓</button>
@@ -234,8 +242,9 @@
       </div>
 
       <div class="settings-section print-options">
-        <h3>Printen op papier</h3>
+        <h3>Scherm &amp; printen</h3>
         <div class="btn-row">
+          <button id="setting-fullscreen-btn" class="secondary-btn" type="button">⛶ Volledig scherm</button>
           <button id="print-worksheet-btn" class="secondary-btn" type="button">📄 Print als reken-werkblad</button>
           <button id="print-artwork-btn" class="secondary-btn" type="button">🖼️ Print mijn gekleurde plaat</button>
         </div>
@@ -287,7 +296,7 @@
         </li>
       </ol>
 
-      <p class="help-shortcuts">Handig op toetsenbord: toetsen <strong>1–7</strong> kiezen een kleur, <strong>◀ ▶</strong> wisselen kleurplaat, <strong>Ctrl+Z</strong> maakt een stap ongedaan.</p>
+      <p class="help-shortcuts">Handig op toetsenbord: toetsen <strong>1–7</strong> kiezen een kleur, <strong>◀ ▶</strong> wisselen kleurplaat, <strong>F</strong> schakelt volledig scherm in, <strong>Ctrl+Z</strong> maakt een stap ongedaan.</p>
 
       <div class="modal-footer">
         <button class="primary-btn" type="button" data-close="help-modal">Ik snap het! 🎉</button>
