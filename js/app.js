@@ -48,6 +48,7 @@ const state = {
   nativeFullscreenActive: false,
   toastTimer: null,
   hintTimer: null,
+  speakTimer: null,
 };
 
 // ============ DOM Refs ============
@@ -498,12 +499,72 @@ function renderPalette() {
   });
 }
 
+function closeTelhulp() {
+  state.telhulpOpen = false;
+  dom.telhulpPanel.classList.add('hidden');
+  window.clearTimeout(state.hintTimer);
+  dom.plateSvg.querySelectorAll('.hint-pulse').forEach((n) => n.classList.remove('hint-pulse'));
+}
+
+function clearSpeakHighlights() {
+  window.clearTimeout(state.speakTimer);
+  dom.somBar.classList.remove('speak-highlight');
+  dom.paletteList.querySelectorAll('.speak-highlight').forEach((n) => n.classList.remove('speak-highlight'));
+  dom.plateSvg.querySelectorAll('.speak-highlight').forEach((n) => n.classList.remove('speak-highlight'));
+}
+
+function highlightSpeakingTarget(regionId = null) {
+  clearSpeakHighlights();
+  dom.somBar.classList.add('speak-highlight');
+  if (regionId) {
+    const shape = dom.plateSvg.querySelector(`[data-region-id="${regionId}"]`);
+    if (shape) shape.classList.add('speak-highlight');
+  } else {
+    const activeSwatch = dom.paletteList.querySelector(`[data-color-idx="${state.selectedColorIdx}"]`);
+    if (activeSwatch) activeSwatch.classList.add('speak-highlight');
+  }
+  state.speakTimer = window.setTimeout(() => {
+    clearSpeakHighlights();
+  }, 1900);
+}
+
+function buildCurrentPromptSpeech() {
+  const level = getLevelById(state.levelId);
+  const ans = state.assignment.targetAnswers[state.selectedColorIdx];
+  const colorName = (state.plate.palette[state.selectedColorIdx]?.name || '').toLowerCase();
+  if (getActiveMode() === 'check') {
+    return `Kleur ${colorName} is ${ans}. Kleur alle vakjes met antwoord ${ans} in.`;
+  }
+  if (level.id === 'cijfers') {
+    return `Zoek het cijfer ${ans} voor ${colorName}.`;
+  }
+  if (level.id === 'tellen') {
+    const stipWord = ans === 1 ? '1 stip' : `${ans} stippen`;
+    return `Tel ${stipWord} voor ${colorName}.`;
+  }
+  return `Kleur ${colorName} is ${ans}. Zoek een som met antwoord ${ans}!`;
+}
+
+function getActiveUnsolvedEquation() {
+  if (!state.lastRegionId || !state.lastEquation) return null;
+  const r = state.plate.regions.find((item) => item.id === state.lastRegionId);
+  if (!r) return null;
+  if (getActiveMode() === 'direct' && state.filled[r.id] === r.colorIdx) return null;
+  if (getActiveMode() === 'check' && state.filled[r.id] !== undefined) return null;
+  return { region: r, eq: state.lastEquation };
+}
+
 function selectColor(idx) {
   if (idx < 0 || idx >= state.plate.palette.length) return;
   state.selectedColorIdx = idx;
   sound.playSelectColor(idx);
   renderPalette();
-  updateDefaultSomPrompt();
+  // Keep Telhulp open & active equation intact so the child can pick the right paint pot to solve it!
+  if (!state.telhulpOpen) {
+    state.lastEquation = null;
+    state.lastRegionId = null;
+    updateDefaultSomPrompt();
+  }
 }
 
 function updateProgress() {
@@ -573,14 +634,9 @@ function handleRegionClick(region, shapeEl) {
   const eq = state.assignment.equations[region.id];
   if (!eq) return;
 
-  state.lastEquation = eq;
-  state.lastRegionId = region.id;
-  if (state.telhulpOpen) {
-    renderTelhulp(eq);
-  }
-
-  // Clear active hint highlight
+  // Clear active hint highlight on click (re-applied below only if wrong while Telhulp stays open)
   dom.plateSvg.querySelectorAll('.hint-pulse').forEach((n) => n.classList.remove('hint-pulse'));
+  clearSpeakHighlights();
 
   const mode = getActiveMode();
 
@@ -592,6 +648,9 @@ function handleRegionClick(region, shapeEl) {
     state.wrongRegionIds.delete(region.id);
     // Invalidate stale check summary so newly painted regions aren't falsely counted as correct
     state.checkedOnce = false;
+    state.lastEquation = null;
+    state.lastRegionId = null;
+    closeTelhulp();
     dom.undoBtn.disabled = false;
 
     sound.playPaintNeutral();
@@ -626,6 +685,10 @@ function handleRegionClick(region, shapeEl) {
     state.filled[region.id] = region.colorIdx;
     dom.undoBtn.disabled = false;
     state.streak += 1;
+    // Automatically close Telhulp and clear active equation once answered correctly
+    state.lastEquation = null;
+    state.lastRegionId = null;
+    closeTelhulp();
 
     refreshRegionVisual(region.id);
     shapeEl.classList.remove('filled-pop');
@@ -682,6 +745,11 @@ function handleRegionClick(region, shapeEl) {
   } else {
     // Gentle wrong-color nudge (no harsh buzzer, no red screen!)
     state.streak = 0;
+    state.lastEquation = eq;
+    state.lastRegionId = region.id;
+    if (state.telhulpOpen) {
+      renderTelhulp(eq);
+    }
     sound.playWrong();
     shapeEl.classList.remove('wobble');
     void shapeEl.offsetWidth;
@@ -875,12 +943,35 @@ function renderTelhulp(eq) {
 }
 
 function triggerTelhulp() {
-  // Only highlight a matching region in 'direct' mode so 'check' mode stays self-checked
+  // Prefer the currently active unsolved region (e.g. from a wrong tap) so everything stays in sync
+  const active = getActiveUnsolvedEquation();
   const targetRegion =
+    active?.region ||
     state.plate.regions.find((r) => r.colorIdx === state.selectedColorIdx && state.filled[r.id] !== r.colorIdx) ||
     state.plate.regions.find((r) => state.filled[r.id] === undefined);
 
-  if (targetRegion && getActiveMode() === 'direct') {
+  if (!targetRegion) return;
+  const eq = state.assignment.equations[targetRegion.id];
+  if (!eq) return;
+
+  state.lastRegionId = targetRegion.id;
+  state.lastEquation = eq;
+
+  // Synchronize Som-balk so the glowing region, Som-balk, Telhulp, and Lees voor all match
+  const promptText =
+    eq.kind === 'number'
+      ? `Zoek verfpotje ${eq.answer}!`
+      : eq.kind === 'dots'
+        ? 'Tel de stippen!'
+        : `${eq.display} = ?`;
+  updateSomBar({
+    emoji: '💡',
+    eq: promptText,
+    sub: 'Tel de kralen op het rekenrekje en kies het goede verfpotje!',
+    tone: 'nudge',
+  });
+
+  if (getActiveMode() === 'direct') {
     dom.plateSvg.querySelectorAll('.hint-pulse').forEach((n) => n.classList.remove('hint-pulse'));
     const shape = dom.plateSvg.querySelector(`[data-region-id="${targetRegion.id}"]`);
     if (shape) {
@@ -892,17 +983,9 @@ function triggerTelhulp() {
     }
   }
 
-  const eq =
-    (state.lastEquation && (!state.lastRegionId || state.filled[state.lastRegionId] !== state.lastEquation.colorIdx)
-      ? state.lastEquation
-      : null) ||
-    (targetRegion ? state.assignment.equations[targetRegion.id] : state.lastEquation);
-
-  if (eq) {
-    state.telhulpOpen = true;
-    renderTelhulp(eq);
-    dom.telhulpPanel.classList.remove('hidden');
-  }
+  state.telhulpOpen = true;
+  renderTelhulp(eq);
+  dom.telhulpPanel.classList.remove('hidden');
 }
 
 // ============ Gallery, Level Dropdown & Settings ============
@@ -1243,31 +1326,18 @@ function wireEvents() {
   dom.helpBtn.addEventListener('click', () => openModal(dom.helpModal));
 
   dom.speakBtn.addEventListener('click', () => {
-    const lastActiveEq =
-      state.lastEquation &&
-      (!state.lastRegionId || state.filled[state.lastRegionId] !== state.lastEquation.colorIdx)
-        ? state.lastEquation
-        : null;
-    const eq =
-      lastActiveEq ||
-      (() => {
-        const openRegion = state.plate.regions.find(
-          (r) => r.colorIdx === state.selectedColorIdx && state.filled[r.id] !== r.colorIdx
-        );
-        return openRegion ? state.assignment.equations[openRegion.id] : null;
-      })();
-    if (eq) {
-      sound.speakDutch(describeEquationDutch(eq), { force: true });
+    const active = getActiveUnsolvedEquation();
+    if (active) {
+      highlightSpeakingTarget(active.region.id);
+      sound.speakDutch(describeEquationDutch(active.eq), { force: true });
     } else {
-      sound.speakDutch(dom.somEquation.textContent, { force: true });
+      highlightSpeakingTarget(null);
+      sound.speakDutch(buildCurrentPromptSpeech(), { force: true });
     }
   });
 
   dom.telhulpBtn.addEventListener('click', () => triggerTelhulp());
-  dom.telhulpClose.addEventListener('click', () => {
-    state.telhulpOpen = false;
-    dom.telhulpPanel.classList.add('hidden');
-  });
+  dom.telhulpClose.addEventListener('click', () => closeTelhulp());
 
   dom.undoBtn.addEventListener('click', handleUndo);
 

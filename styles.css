@@ -1596,6 +1596,26 @@ body.is-fullscreen .canvas-card {
   40% { transform: translateY(-4px); }
 }
 
+@keyframes speakPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55); }
+  50% { box-shadow: 0 0 0 6px rgba(56, 189, 248, 0); }
+}
+
+@keyframes speakStroke {
+  0%, 100% { stroke: #0284C7; stroke-width: 6.5; }
+  50% { stroke: #38BDF8; stroke-width: 8.5; }
+}
+
+.som-bar.speak-highlight,
+.swatch-btn.speak-highlight {
+  border-color: #0EA5E9 !important;
+  animation: speakPulse 0.9s ease-in-out 2;
+}
+
+.region-shape.speak-highlight {
+  animation: speakStroke 0.85s ease-in-out 2;
+}
+
 /* Compact vertical tuning for shorter laptops (e.g. 1280×620–760) */
 @media (min-width: 901px) and (max-height: 760px) {
   .topbar {
